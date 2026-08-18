@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SaaSify - منصة توليد المحتوى</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Alpine.js CDN -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Tajawal', sans-serif; }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen" x-data="saasApp()">
+
+    <!-- Header Navigation -->
+    <header class="border-b border-slate-800 bg-slate-950/50 backdrop-blur sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center space-x-3 space-x-reverse">
+                <div class="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center font-bold text-xl">S</div>
+                <span class="font-bold text-lg text-white">SaaSify AI</span>
+                <span class="text-xs bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 px-2 py-0.5 rounded-full">Pro Plan</span>
+            </div>
+            
+            <div class="flex items-center space-x-4 space-x-reverse">
+                <div class="text-sm bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-700">
+                    الرصيد المتبقي: <span class="font-bold text-indigo-400" x-text="credits"></span> نقطة
+                </div>
+                <div class="w-8 h-8 rounded-full bg-slate-700 border border-slate-600 flex items-center justify-center font-bold">
+                    م
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 py-8 grid grid-cols-1 lg:grid-cols-3 gap-8">
+        
+        <!-- Left Column: Generator Form -->
+        <div class="lg:col-span-1 bg-slate-800/50 border border-slate-700/50 p-6 rounded-2xl h-fit">
+            <h2 class="text-lg font-bold mb-4 text-white flex items-center gap-2">
+                <svg class="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                توليد محتوى جديد
+            </h2>
+
+            <form @submit.prevent="generateContent()" class="space-y-4">
+                <div>
+                    <label class="block text-sm text-slate-400 mb-1">موضوع المنشور</label>
+                    <input type="text" x-model="prompt" placeholder="مثال: أهمية الذكاء الاصطناعي في التسويق" required 
+                           class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-slate-200 focus:outline-none focus:border-indigo-500 text-sm">
+                </div>
+
+                <div>
+                    <label class="block text-sm text-slate-400 mb-1">نبرة الصوت</label>
+                    <select x-model="tone" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-slate-200 focus:outline-none focus:border-indigo-500 text-sm">
+                        <option value="احترافي">احترافي (Professional)</option>
+                        <option value="حماسي">حماسي (Enthusiastic)</option>
+                        <option value="تعليمي">تعليمي (Educational)</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-sm text-slate-400 mb-1">المنصة Target</label>
+                    <select x-model="platform" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-slate-200 focus:outline-none focus:border-indigo-500 text-sm">
+                        <option value="LinkedIn">LinkedIn</option>
+                        <option value="Twitter/X">Twitter / X</option>
+                        <option value="Instagram">Instagram Caption</option>
+                    </select>
+                </div>
+
+                <button type="submit" 
+                        :disabled="loading || credits < 5"
+                        class="w-full bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-700 text-white font-medium py-2.5 rounded-lg transition-all flex items-center justify-center gap-2">
+                    <template x-if="!loading">
+                        <span>توليد (تخصم 5 نقاط)</span>
+                    </template>
+                    <template x-if="loading">
+                        <span class="animate-pulse">جاري الإنشاء...</span>
+                    </template>
+                </button>
+            </form>
+        </div>
+
+        <!-- Right Column: Results & History -->
+        <div class="lg:col-span-2 space-y-6">
+            <h2 class="text-lg font-bold text-white">النتائج وسجل السجل</h2>
+
+            <template x-if="history.length === 0">
+                <div class="border border-dashed border-slate-700 rounded-2xl p-12 text-center text-slate-500">
+                    لا يوجد محتوى منشأ حتى الآن. ابدأ بكتابة موضوع في القائمة الجانبية!
+                </div>
+            </template>
+
+            <div class="space-y-4">
+                <template x-for="(item, index) in history" :key="index">
+                    <div class="bg-slate-800/40 border border-slate-700/60 rounded-xl p-5 hover:border-slate-600 transition">
+                        <div class="flex justify-between items-start mb-3">
+                            <div class="flex gap-2 items-center">
+                                <span class="bg-indigo-500/10 text-indigo-400 text-xs px-2.5 py-1 rounded-md border border-indigo-500/20" x-text="item.platform"></span>
+                                <span class="text-xs text-slate-400" x-text="'النبرة: ' + item.tone"></span>
+                            </div>
+                            <button @click="copyText(item.content)" class="text-xs text-slate-400 hover:text-white bg-slate-700 px-2 py-1 rounded transition">
+                                نسخ النص
+                            </button>
+                        </div>
+                        <p class="text-slate-200 text-sm leading-relaxed whitespace-pre-line" x-text="item.content"></p>
+                    </div>
+                </template>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        function saasApp() {
+            return {
+                credits: 100,
+                prompt: '',
+                tone: 'احترافي',
+                platform: 'LinkedIn',
+                loading: false,
+                history: [
+                    {
+                        platform: 'LinkedIn',
+                        tone: 'احترافي',
+                        content: '🚀 التحول الرقمي ليس مجرد اختيار، بل ضرورة لاستدامة الأعمال.\n\nفي عصر السرعة الحالي، تعتمد الشركات الناجحة على أتمتة العمليات اليومية لزيادة الإنتاجية وتقليل الأخطاء البشرية.\n\n#إدارة_الأعمال #الذكاء_الاصطناعي #تكنولوجيا'
+                    }
+                ],
+                generateContent() {
+                    if (this.credits < 5) return;
+                    this.loading = true;
+                    
+                    // محاكاة طلب استجابة الذكاء الاصطناعي (API Simulation)
+                    setTimeout(() => {
+                        const generatedText = `📌 [منشور موجه لـ ${this.platform}]\n\nموضوع اليوم حول: "${this.prompt}".\n\nنصيحة عمل سريعة بأسلوب ${this.tone}: النجاح في هذا المجال يتطلب الالتزام والاستمرار اليومي، حاول تطبيق الحلول المبتكرة دائماً للحصول على أفضل النتائج!\n\n#${this.platform.replace('/', '')} #تطوير`;
+                        
+                        this.history.unshift({
+                            platform: this.platform,
+                            tone: this.tone,
+                            content: generatedText
+                        });
+
+                        this.credits -= 5;
+                        this.prompt = '';
+                        this.loading = false;
+                    }, 1200);
+                },
+                copyText(text) {
+                    navigator.clipboard.writeText(text);
+                    alert('تم نسخ النص بنجاح!');
+                }
+            }
+        }
+    </script>
+</body>
+</html>
