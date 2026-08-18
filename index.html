@@ -3,77 +3,128 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>بورصة العراق - أسعار الصرف والذهب</title>
+    <title>حجوزاتي - إدارة حجوزات المطاعم</title>
+    <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Alpine.js CDN -->
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <!-- Google Fonts (Cairo) -->
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
     <style> body { font-family: 'Cairo', sans-serif; } </style>
 </head>
-<body class="bg-slate-900 text-slate-100 min-h-screen" x-data="currencyApp()">
+<body class="bg-slate-100 text-slate-800 min-h-screen" x-data="bookingApp()">
 
-    <!-- Top Bar -->
-    <header class="border-b border-slate-800 bg-slate-950 p-4">
-        <div class="max-w-4xl mx-auto flex justify-between items-center">
-            <h1 class="text-xl font-bold text-amber-400">🪙 أسعار الصرف والسوق المحلي</h1>
-            <div class="text-xs text-slate-400">تحديث أوتوماتيكي للأسعار</div>
+    <!-- Navigation Bar -->
+    <nav class="bg-amber-600 text-white px-6 py-4 shadow-md flex justify-between items-center">
+        <div class="flex items-center space-x-3 space-x-reverse">
+            <span class="text-2xl font-bold">🍽️ حجوزاتي</span>
+            <span class="bg-amber-700 text-xs px-2.5 py-1 rounded-full border border-amber-500">فرع بغداد / الكرادة</span>
         </div>
-    </header>
+        <div class="text-sm font-semibold">
+            حجوزات اليوم: <span class="bg-amber-800 px-2 py-0.5 rounded text-amber-200" x-text="bookings.length"></span>
+        </div>
+    </nav>
 
-    <main class="max-w-4xl mx-auto p-6 space-y-6">
+    <!-- Main Container -->
+    <div class="max-w-6xl mx-auto p-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
 
-        <!-- Price Cards -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Form: Add Reservation -->
+        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 h-fit">
+            <h2 class="text-lg font-bold text-slate-900 mb-4 pb-2 border-b">تسجيل حجز جديد</h2>
             
-            <!-- USD / IQD Card -->
-            <div class="bg-slate-800 border border-slate-700 p-5 rounded-2xl relative overflow-hidden">
-                <div class="text-xs text-slate-400 mb-1">سعر صرف الـ 100 دولار (بورصة الكفاح والحارثية)</div>
-                <div class="text-3xl font-bold text-emerald-400" x-text="usdRate.toLocaleString() + ' د.ع'"></div>
-                <div class="mt-4 flex gap-2">
-                    <button @click="usdRate += 250" class="bg-slate-700 hover:bg-slate-600 text-xs px-2.5 py-1 rounded">+250</button>
-                    <button @click="usdRate -= 250" class="bg-slate-700 hover:bg-slate-600 text-xs px-2.5 py-1 rounded">-250</button>
-                </div>
-            </div>
-
-            <!-- Gold Rate Card -->
-            <div class="bg-slate-800 border border-slate-700 p-5 rounded-2xl">
-                <div class="text-xs text-slate-400 mb-1">مثقال الذهب عيار 21 (المحلي)</div>
-                <div class="text-3xl font-bold text-amber-400" x-text="goldRate.toLocaleString() + ' د.ع'"></div>
-                <div class="mt-4 flex gap-2">
-                    <button @click="goldRate += 1000" class="bg-slate-700 hover:bg-slate-600 text-xs px-2.5 py-1 rounded">+1,000</button>
-                    <button @click="goldRate -= 1000" class="bg-slate-700 hover:bg-slate-600 text-xs px-2.5 py-1 rounded">-1,000</button>
-                </div>
-            </div>
-
-        </div>
-
-        <!-- Fast Converter -->
-        <div class="bg-slate-800/50 border border-slate-700 p-6 rounded-2xl space-y-4">
-            <h2 class="font-bold text-white text-base">حاسبة التحويل السريع (ورق / عراقي)</h2>
-
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <form @submit.prevent="addBooking()" class="space-y-4">
                 <div>
-                    <label class="block text-xs text-slate-400 mb-1">المبلغ بالدولار ($)</label>
-                    <input type="number" x-model.number="usdInput" placeholder="100" 
-                           class="w-full bg-slate-900 border border-slate-700 rounded-lg p-3 text-white outline-none focus:border-amber-500">
+                    <label class="block text-sm font-medium text-slate-700 mb-1">اسم الزبون</label>
+                    <input type="text" x-model="newBooking.name" placeholder="مثال: حيدر علي" required 
+                           class="w-full border border-slate-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-amber-500 outline-none">
                 </div>
 
                 <div>
-                    <label class="block text-xs text-slate-400 mb-1">المبلغ القابل للقبول بالدينار (IQD)</label>
-                    <div class="w-full bg-slate-900 border border-slate-700 rounded-lg p-3 text-emerald-400 font-bold"
-                         x-text="((usdInput || 0) * (usdRate / 100)).toLocaleString() + ' د.ع'">
+                    <label class="block text-sm font-medium text-slate-700 mb-1">رقم الهاتف (واتساب)</label>
+                    <input type="tel" x-model="newBooking.phone" placeholder="07700000000" required 
+                           class="w-full border border-slate-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-amber-500 outline-none">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">عدد الأشخاص</label>
+                        <input type="number" x-model="newBooking.guests" min="1" required 
+                               class="w-full border border-slate-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-amber-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">وقت الحجز</label>
+                        <input type="time" x-model="newBooking.time" required 
+                               class="w-full border border-slate-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-amber-500 outline-none">
                     </div>
                 </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">موقع الطاولة</label>
+                    <select x-model="newBooking.section" class="w-full border border-slate-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-amber-500 outline-none">
+                        <option value="صالة داخلية">صالة داخلية (عوائل)</option>
+                        <option value="حديقة خارجية">حديقة خارجية</option>
+                        <option value="VIP">قاعة VIP</option>
+                    </select>
+                </div>
+
+                <button type="submit" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-semibold py-2.5 rounded-lg transition shadow">
+                    تأكيد الحجز
+                </button>
+            </form>
+        </div>
+
+        <!-- Reservations List -->
+        <div class="lg:col-span-2 space-y-4">
+            <h2 class="text-lg font-bold text-slate-900">قائمة الحجوزات النشطة</h2>
+
+            <div class="space-y-3">
+                <template x-for="(booking, index) in bookings" :key="index">
+                    <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <h3 class="font-bold text-slate-900 text-base" x-text="booking.name"></h3>
+                                <span class="bg-slate-100 text-slate-600 text-xs px-2 py-0.5 rounded border" x-text="booking.section"></span>
+                            </div>
+                            <div class="text-sm text-slate-500 mt-1 flex gap-4">
+                                <span>🕒 الوقت: <strong class="text-slate-700" x-text="booking.time"></strong></span>
+                                <span>👥 العدد: <strong class="text-slate-700" x-text="booking.guests + ' نفر'"></strong></span>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-2 w-full md:w-auto">
+                            <!-- WhatsApp Confirmation Button -->
+                            <a :href="'https://wa.me/964' + booking.phone.replace(/^0/, '') + '?text=' + encodeURIComponent('مرحباً ' + booking.name + '، تم تأكيد حجزك في مطعمنا بوقت ' + booking.time + ' لعدد ' + booking.guests + ' أشخاص. أهلاً وسهلاً بك!')" 
+                               target="_blank"
+                               class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-3 py-2 rounded-lg transition flex items-center gap-1 font-semibold">
+                                💬 تأكيد واتساب
+                            </a>
+
+                            <button @click="removeBooking(index)" class="bg-red-50 hover:bg-red-100 text-red-600 text-xs px-3 py-2 rounded-lg transition">
+                                إغلاق الحجز
+                            </button>
+                        </div>
+                    </div>
+                </template>
             </div>
         </div>
 
-    </main>
+    </div>
 
     <script>
-        function currencyApp() {
+        function bookingApp() {
             return {
-                usdRate: 150000,
-                goldRate: 480000,
-                usdInput: 100
+                bookings: [
+                    { name: 'أحمد جاسم', phone: '07701234567', guests: 4, time: '20:30', section: 'حديقة خارجية' },
+                    { name: 'زينب الفضلي', phone: '07809876543', guests: 2, time: '21:00', section: 'صالة داخلية' }
+                ],
+                newBooking: { name: '', phone: '', guests: 2, time: '', section: 'صالة داخلية' },
+                addBooking() {
+                    this.bookings.push({ ...this.newBooking });
+                    this.newBooking = { name: '', phone: '', guests: 2, time: '', section: 'صالة داخلية' };
+                },
+                removeBooking(index) {
+                    this.bookings.splice(index, 1);
+                }
             }
         }
     </script>
